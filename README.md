@@ -42,10 +42,11 @@ En altres paraules: l'**estat/fase mostrats** corresponen sempre al **conveni m�
 
 | Tile | Condició |
 |---|---|
-| **Actius** | `!finalitzat && practiques === 'SI'` |
-| **Finalitzats** | La columna "Nota final" té algun valor |
-| **Pendents de documentació** | Actiu i l'acord (ref05/06) no és "Signat per tothom" |
 | **Total alumnat** | Nombre de grups (alumnes). Surt el primer |
+| **Actius** | Sense nota final, "Ha començat pràctiques" = SI i el conveni actual no ha acabat |
+| **Pendents de documentació** | Actiu i l'acord (ref05/06) no és "Signat per tothom" |
+| **Pendents de tancar** | Sense nota final, el conveni actual ja ha acabat i té les 515h completes. Només falta posar la nota |
+| **Finalitzats** | La columna "Nota final" té algun valor |
 
 Totes les tiles excepte "Total alumnat" són **clicables**: filtren la llista de sota (tornar a clicar-hi treu el filtre).
 
@@ -53,7 +54,18 @@ L'exempció no té tile pròpia: es veu com una pastilla morada ("Exempció: 50%
 
 ### Estat de cada alumne/a
 
-A la dreta del nom surt una pastilla amb l'estat actual: **Actiu**, **Falta doc.** (actiu amb l'acord sense signar), **Finalitzat** o **Sense pràctiques**.
+A la dreta del nom surt una pastilla amb l'estat actual: **Actiu**, **Falta doc.** (actiu amb l'acord sense signar), **Pendent de tancar**, **Finalitzat** o **Sense pràctiques**.
+
+**Què passa quan arriba la data final del conveni actual** (la "Data final" de l'última fila de l'alumne/a). El mateix dia encara compta com a pràctiques en curs; a partir de l'endemà:
+
+| Situació | Estat |
+|---|---|
+| Té nota final | **Finalitzat** (la nota mana sempre) |
+| Sense nota i amb les **515h completes** (comptant l'exempció) | **Pendent de tancar** |
+| Sense nota i **li falten hores** | **Sense pràctiques**: deixa de comptar com a actiu i torna a l'estat inicial fins que tingui un conveni nou (una fila nova amb una data final futura) |
+| Sense data final | Com sempre: actiu si "Ha començat pràctiques" és SI |
+
+Tot això es calcula en llegir el Sheet: la web **no modifica** cap cel·la (per exemple, "Ha començat pràctiques" es queda en SI).
 
 ### Les dues barres de progrés de cada alumne
 
@@ -79,7 +91,7 @@ Les fases d'aquesta barra estan definides a `FASES_ACORD` (Code.gs), en el matei
 
 ### Botó "Enviar recordatori"
 
-En desplegar un alumne/a, el botó **✉️ Enviar recordatori** obre "Enviar correus" directament al pas de plantilles, amb l'alumne/a ja triat i una plantilla suggerida segons la seva situació (acord sense signar → "Ref 05 i Ref 06", data final passada → "Valoració final", hores pendents → "Enregistrar hores", sense començar → "Contacte inicial", si no → "Seguiment"). La suggerència es busca per paraules clau al **nom** de les plantilles; si en canvies el nom i ja no les conté, l'assistent avisa i la tries a mà.
+En desplegar un alumne/a, el botó **✉️ Enviar recordatori** obre "Enviar correus" directament al pas de plantilles, amb l'alumne/a ja triat i una plantilla suggerida segons la seva situació (pendent de tancar → "Valoració final", conveni acabat amb hores pendents → "Altre conveni" o "Pròrroga", acord sense signar → "Ref 05 i Ref 06", hores pendents → "Enregistrar hores", sense començar → "Contacte inicial", si no → "Seguiment"). La suggerència es busca per paraules clau al **nom** de les plantilles; si en canvies el nom i ja no les conté, l'assistent avisa i la tries a mà.
 
 Com que el Dashboard i "Enviar correus" fan servir Sheets diferents, l'alumne/a es busca al full "Enviament" pel correu, després pel nom exacte i després per les paraules del nom (sense accents ni majúscules). Si no el troba, ho avisa i deixa la cerca preparada.
 

@@ -19,6 +19,7 @@
   --navy-text: #ffffff;
   --navy-accent: #93b4ff;
   --accent: #0f8a7e;
+  --accent-soft: #ddf3f0;
 
   --success: #15803d;
   --success-rgb: 21, 128, 61;
@@ -60,6 +61,7 @@
     --navy: #142759;
     --navy-accent: #93b4ff;
     --accent: #2bb3a5;
+    --accent-soft: rgba(43, 179, 165, 0.15);
 
     --success: #4ade80;
     --success-rgb: 74, 222, 128;
@@ -275,10 +277,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .tile .tile-value { font-size: 2.3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 
-.tile[data-tile="total"] { order: -1; }
+.tile[data-tile="total"] { order: 1; }
+.tile[data-tile="actius"] { order: 2; }
+.tile[data-tile="pendentsDocumentacio"] { order: 3; }
+.tile[data-tile="pendentsTancar"] { order: 4; }
+.tile[data-tile="finalitzats"] { order: 5; }
 .tile[data-tile="actius"] .tile-value { color: var(--primary); }
 .tile[data-tile="finalitzats"] .tile-value { color: var(--success); }
 .tile[data-tile="pendentsDocumentacio"] .tile-value { color: var(--warn); }
+.tile[data-tile="pendentsTancar"] .tile-value { color: var(--accent); }
+
+/* Amb 5 indicadors: al mòbil el total ocupa tota la fila i els altres 4
+   queden en dues files de dos; a l'ordinador, tots cinc en una fila. */
+.tiles-grid:has(> .tile:nth-child(5)) > .tile[data-tile="total"] { grid-column: 1 / -1; }
+.tiles-grid:has(> .tile:nth-child(5)) > .tile[data-tile="total"] .tile-label { min-height: 0; }
+@media (min-width: 700px) {
+  .tiles-grid:has(> .tile:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tiles-grid:has(> .tile:nth-child(5)) > .tile[data-tile="total"] { grid-column: auto; }
+  .tiles-grid:has(> .tile:nth-child(5)) > .tile[data-tile="total"] .tile-label { min-height: 2.6em; }
+}
 
 .tile-clickable { cursor: pointer; }
 .tile-clickable:hover { border-color: var(--border-strong); }
@@ -314,6 +331,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .pill-danger { background: var(--danger-soft); color: var(--danger); }
 .pill-exempt { background: var(--exempt-soft); color: var(--exempt); }
 .pill-muted { background: var(--muted-soft); color: var(--text-muted); }
+.pill-accent { background: var(--accent-soft); color: var(--accent); }
 
 /* ---- Llista d'alumnat (taula dins una targeta) ---- */
 

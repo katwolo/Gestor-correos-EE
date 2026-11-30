@@ -1143,13 +1143,13 @@ function obtenirDashboardRoster_(ss) {
   const hoja = obtenirFullRoster_(ss);
   const last = hoja.getLastRow();
   if (last < 3) {
-    return { tiles: { actius: 0, finalitzats: 0, pendentsDocumentacio: 0, total: 0 }, alumnes: [] };
+    return { tiles: { actius: 0, finalitzats: 0, pendentsDocumentacio: 0, pendentsTancar: 0, total: 0 }, alumnes: [] };
   }
 
   const files = hoja.getRange(3, 1, last - 2, ROSTER_COLUMNS.length).getValues();
   const grups = agruparAlumnesRoster_(files, 3);
 
-  let actius = 0, finalitzats = 0, pendentsDocumentacio = 0;
+  let actius = 0, finalitzats = 0, pendentsDocumentacio = 0, pendentsTancar = 0;
   const alumnes = grups.map(function (g) {
     const row = g.estat;
     const practiques = row[ROSTER_IDX.PRACTIQUES];
@@ -1158,17 +1158,6 @@ function obtenirDashboardRoster_(ss) {
     const quadern = row[ROSTER_IDX.QUADERN];
     const exempcio = g.exempcio;
     const teExempcioActiva = teExempcio_(exempcio);
-
-    const finalitzat = !!notaFinal;
-    const actiu = !finalitzat && practiques === 'SI';
-    // Pendent de documentació: només mira l'"Acord (ref05) i pla activitats
-    // (ref06)" (columna M) — abans també exigia el "R22 (Quadern FCT)" en
-    // "Enviat definitiu", però ja no.
-    const faltaDocument = !finalitzat && acord !== 'Signat per tothom';
-
-    if (finalitzat) finalitzats++;
-    else if (actiu) actius++;
-    if (actiu && faltaDocument) pendentsDocumentacio++;
 
     // L'exempció ja NO redueix l'objectiu de 515h: en lloc d'això, el seu
     // percentatge es compta com a hores ja fetes (25% de 515h = 128,75h "de
@@ -1189,7 +1178,31 @@ function obtenirDashboardRoster_(ss) {
     const horesConveniActual = parseHores_(row[ROSTER_IDX.HORES]);
     const avui = new Date();
     avui.setHours(0, 0, 0, 0);
+    // El conveni actual s'acaba l'endemà de la Data final (el mateix dia
+    // encara compta com a pràctiques en curs).
     const conveniActualFinalitzat = dataFinalVal instanceof Date && dataFinalVal < avui;
+
+    // Estats (només un és cert alhora):
+    // - Finalitzat: té Nota final.
+    // - Pendent de tancar: sense nota, el conveni actual ja ha acabat i té
+    //   les 515h completes (comptant l'exempció). Falta posar la nota.
+    // - Actiu: sense nota, "Ha començat pràctiques" = SI i el conveni actual
+    //   no ha acabat. Si ha acabat però falten hores, deixa de ser actiu i
+    //   torna a l'estat inicial (sense pràctiques) fins que tingui un conveni
+    //   nou; la columna "Ha començat pràctiques" del Sheet no es toca.
+    const finalitzat = !!notaFinal;
+    const pendentTancar = !finalitzat && conveniActualFinalitzat && horesPendents === 0;
+    const actiu = !finalitzat && !conveniActualFinalitzat && practiques === 'SI';
+    const conveniAcabatAmbHoresPendents = !finalitzat && conveniActualFinalitzat && horesPendents > 0;
+    // Pendent de documentació: només mira l'"Acord (ref05) i pla activitats
+    // (ref06)" (columna M) — abans també exigia el "R22 (Quadern FCT)" en
+    // "Enviat definitiu", però ja no.
+    const faltaDocument = !finalitzat && acord !== 'Signat per tothom';
+
+    if (finalitzat) finalitzats++;
+    else if (pendentTancar) pendentsTancar++;
+    else if (actiu) actius++;
+    if (actiu && faltaDocument) pendentsDocumentacio++;
 
     return {
       primeraFila: g.primeraFila,
@@ -1208,6 +1221,8 @@ function obtenirDashboardRoster_(ss) {
       dataFinal: dataFinalVal instanceof Date ? Utilities.formatDate(dataFinalVal, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
       teExempcio: teExempcioActiva,
       finalitzat: finalitzat,
+      pendentTancar: pendentTancar,
+      conveniAcabatAmbHoresPendents: conveniAcabatAmbHoresPendents,
       actiu: actiu,
       faltaDocument: faltaDocument,
       horesFetes: horesFetes,
@@ -1226,6 +1241,7 @@ function obtenirDashboardRoster_(ss) {
       actius: actius,
       finalitzats: finalitzats,
       pendentsDocumentacio: pendentsDocumentacio,
+      pendentsTancar: pendentsTancar,
       total: grups.length
     },
     alumnes: alumnes
