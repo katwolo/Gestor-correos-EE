@@ -114,7 +114,7 @@ test('obtenirDashboardRoster_ compta bé els indicadors', function () {
     filaRoster({ [I.NOM]: 'Sense començar', [I.PRACTIQUES]: 'NO', [I.EXEMPCIO]: '50%' })
   ];
   const r = C.obtenirDashboardRoster_(fullFals(files));
-  assert.deepEqual(r.tiles, { actius: 2, finalitzats: 1, pendentsDocumentacio: 1, total: 4 });
+  assert.deepEqual(r.tiles, { actius: 2, finalitzats: 1, pendentsDocumentacio: 1, pendentsTancar: 0, total: 4 });
 
   const perNom = Object.fromEntries(r.alumnes.map(function (a) { return [a.nom, a]; }));
   assert.equal(perNom['Actiu sense acord'].faltaDocument, true);
@@ -128,9 +128,50 @@ test('obtenirDashboardRoster_ compta bé els indicadors', function () {
   assert.equal(perNom['Sense començar'].actiu, false);
 });
 
+test('en passar la data final: amb 515h queda pendent de tancar; si falten hores, deixa de ser actiu', function () {
+  const dia = 86400000;
+  const ahir = new Date(Date.now() - dia);
+  const dema = new Date(Date.now() + dia);
+  const avui = new Date(); avui.setHours(0, 0, 0, 0);
+  const files = [
+    filaRoster({ [I.NOM]: 'Acabat amb hores', [I.PRACTIQUES]: 'SI', [I.ACORD]: 'Signat per tothom', 11: ahir, [I.HORES]: 515 }),
+    filaRoster({ [I.NOM]: 'Acabat amb exempció', [I.PRACTIQUES]: 'SI', [I.EXEMPCIO]: '100%', 11: ahir }),
+    filaRoster({ [I.NOM]: 'Acabat sense hores', [I.PRACTIQUES]: 'SI', [I.ACORD]: 'He enviat el circuit', 11: ahir, [I.HORES]: 300 }),
+    filaRoster({ [I.NOM]: 'Acaba avui', [I.PRACTIQUES]: 'SI', [I.ACORD]: 'Signat per tothom', 11: avui, [I.HORES]: 515 }),
+    filaRoster({ [I.NOM]: 'Acaba demà', [I.PRACTIQUES]: 'SI', [I.ACORD]: 'Signat per tothom', 11: dema, [I.HORES]: 100 }),
+    filaRoster({ [I.NOM]: 'Amb nota', [I.PRACTIQUES]: 'SI', [I.NOTA_FINAL]: 'BONA', 11: ahir, [I.HORES]: 515 }),
+    // Dos convenis: el primer acabat, el segon (fila sense nom) en curs.
+    filaRoster({ [I.NOM]: 'Segon conveni', [I.PRACTIQUES]: 'SI', 11: ahir, [I.HORES]: 200 }),
+    filaRoster({ [I.PRACTIQUES]: 'SI', [I.ACORD]: 'Signat per tothom', 11: dema, [I.HORES]: 50 })
+  ];
+  const r = C.obtenirDashboardRoster_(fullFals(files));
+  const a = Object.fromEntries(r.alumnes.map(function (x) { return [x.nom, x]; }));
+
+  assert.equal(a['Acabat amb hores'].pendentTancar, true);
+  assert.equal(a['Acabat amb hores'].actiu, false);
+  assert.equal(a['Acabat amb exempció'].pendentTancar, true);
+
+  assert.equal(a['Acabat sense hores'].pendentTancar, false);
+  assert.equal(a['Acabat sense hores'].actiu, false);
+  assert.equal(a['Acabat sense hores'].conveniAcabatAmbHoresPendents, true);
+
+  assert.equal(a['Acaba avui'].actiu, true, "el mateix dia de la data final encara és actiu");
+  assert.equal(a['Acaba avui'].pendentTancar, false);
+  assert.equal(a['Acaba demà'].actiu, true);
+
+  assert.equal(a['Amb nota'].finalitzat, true);
+  assert.equal(a['Amb nota'].pendentTancar, false);
+
+  // Compta el conveni actual (l'última fila), no el primer.
+  assert.equal(a['Segon conveni'].actiu, true);
+  assert.equal(a['Segon conveni'].conveniAcabatAmbHoresPendents, false);
+
+  assert.deepEqual(r.tiles, { actius: 3, finalitzats: 1, pendentsDocumentacio: 0, pendentsTancar: 2, total: 7 });
+});
+
 test('obtenirDashboardRoster_ amb un full sense dades', function () {
   const r = C.obtenirDashboardRoster_(fullFals([]));
-  assert.deepEqual(r, { tiles: { actius: 0, finalitzats: 0, pendentsDocumentacio: 0, total: 0 }, alumnes: [] });
+  assert.deepEqual(r, { tiles: { actius: 0, finalitzats: 0, pendentsDocumentacio: 0, pendentsTancar: 0, total: 0 }, alumnes: [] });
 });
 
 // ---- Correus ----

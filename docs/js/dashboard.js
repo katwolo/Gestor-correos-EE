@@ -3,6 +3,7 @@ const Dashboard = (function () {
     actius: 'Actius',
     finalitzats: 'Finalitzats',
     pendentsDocumentacio: 'Pendents de documentació',
+    pendentsTancar: 'Pendents de tancar',
     total: 'Total alumnat'
   };
 
@@ -16,7 +17,8 @@ const Dashboard = (function () {
   const TILE_FILTERS = {
     actius: function (a) { return a.actiu; },
     finalitzats: function (a) { return a.finalitzat; },
-    pendentsDocumentacio: function (a) { return a.actiu && a.faltaDocument; }
+    pendentsDocumentacio: function (a) { return a.actiu && a.faltaDocument; },
+    pendentsTancar: function (a) { return a.pendentTancar; }
   };
 
   // Opcions dels desplegables del panell d'edició ràpida del Dashboard. És la
@@ -314,6 +316,7 @@ const Dashboard = (function () {
   function renderEstatPill(a) {
     let cls = 'pill-muted', txt = ESTAT_LABELS.inactiu;
     if (a.finalitzat) { cls = 'pill-success'; txt = ESTAT_LABELS.finalitzat; }
+    else if (a.pendentTancar) { cls = 'pill-accent'; txt = 'Pendent de tancar'; }
     else if (a.actiu && a.faltaDocument) { cls = 'pill-warn'; txt = 'Falta doc.'; }
     else if (a.actiu) { cls = 'pill-primary'; txt = ESTAT_LABELS.actiu; }
     return '<span class="pill ' + cls + '">' + Util.escapeHtml(txt) + '</span>';
@@ -414,6 +417,16 @@ const Dashboard = (function () {
     const avui = new Date().toISOString().slice(0, 10);
     if (a.finalitzat) {
       motius.push({ clau: 'valoracio', text: 'les pràctiques ja estan finalitzades' });
+      return motius;
+    }
+    if (a.pendentTancar) {
+      motius.push({ clau: 'valoracio', text: 'ha acabat les pràctiques amb les 515h i falta la nota final' });
+      return motius;
+    }
+    if (a.conveniAcabatAmbHoresPendents) {
+      const falten = Math.round(a.horesPendents * 10) / 10;
+      motius.push({ clau: 'altreConveni', text: 'el conveni ha acabat però li falten ' + falten + 'h' });
+      motius.push({ clau: 'inici', text: 'el conveni ha acabat però li falten ' + falten + 'h' });
       return motius;
     }
     if (!a.actiu) {

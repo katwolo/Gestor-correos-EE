@@ -104,6 +104,7 @@ const Correus = (function () {
     acord: ['ref 05', 'ref05', 'ref 06', 'ref06', 'acord'],
     hores: ['enregistrar hores', 'hores', 'quadern'],
     inici: ['contacte inicial', 'contacteinicial', 'inici'],
+    altreConveni: ['altre conveni', 'prorroga'],
     seguiment: ['seguiment'],
     valoracio: ['valoracio final', 'valoracio']
   };
